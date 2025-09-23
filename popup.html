@@ -4,21 +4,29 @@
     <meta charset="utf-8">
     <style>
         body {
-            width: 350px;
-            padding: 20px;
+            width: 360px;
+            padding: 18px;
             font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
             margin: 0;
+            background: linear-gradient(180deg, #f6f9fc 0%, #ffffff 100%);
+            color: #0f172a;
         }
         
         .header {
             text-align: center;
-            margin-bottom: 20px;
+            margin-bottom: 18px;
+            padding: 12px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, #5ee7df 0%, #4f46e5 100%);
+            color: white;
+            box-shadow: 0 6px 18px rgba(79,70,229,0.18);
         }
-        
+
         .header h2 {
             margin: 0;
-            color: #333;
-            font-size: 18px;
+            color: #fff;
+            font-size: 16px;
+            text-shadow: 0 1px 0 rgba(0,0,0,0.08);
         }
         
         .status {
@@ -53,30 +61,96 @@
             background-color: #007bff;
             color: white;
             border: none;
-            border-radius: 5px;
+            border-radius: 10px;
             cursor: pointer;
             font-size: 14px;
             margin-bottom: 10px;
+            box-shadow: 0 1px 0 rgba(0,0,0,0.06);
+            transition: transform 120ms ease, box-shadow 120ms ease, background-color 150ms ease;
         }
-        
+
         button:hover {
-            background-color: #0056b3;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+            background-color: #0069d9;
         }
-        
+
+        button:active {
+            transform: translateY(0);
+            box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+        }
+
         button:disabled {
             background-color: #6c757d;
             cursor: not-allowed;
+            opacity: 0.9;
+            transform: none;
+            box-shadow: none;
         }
         
         .summary-container {
-            max-height: 300px;
+            max-height: 320px;
             overflow-y: auto;
             margin-top: 15px;
-            padding: 10px;
-            background-color: #f8f9fa;
-            border-radius: 5px;
+            padding: 12px;
+            background: rgba(255,255,255,0.9);
+            backdrop-filter: blur(6px) saturate(120%);
+            border-radius: 12px;
             font-size: 13px;
-            line-height: 1.4;
+            line-height: 1.45;
+            border: 1px solid rgba(17,24,39,0.04);
+        }
+
+        /* Summary update animation */
+        @keyframes summaryIn {
+            0% { opacity: 0; transform: translateY(6px) scale(0.995); }
+            60% { opacity: 1; transform: translateY(0) scale(1.002); }
+            100% { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        .summary-animate {
+            animation: summaryIn 380ms cubic-bezier(.2,.9,.3,1);
+            box-shadow: 0 8px 30px rgba(16,24,40,0.08);
+        }
+
+        .summary-flash {
+            transition: background-color 600ms ease;
+        }
+
+
+        /* glossy sheen for primary buttons via pseudo-element simulation */
+        .glossy {
+            position: relative;
+            overflow: hidden;
+        }
+        .glossy::after {
+            content: '';
+            position: absolute;
+            left: -40%;
+            top: -50%;
+            width: 180%;
+            height: 120%;
+            background: linear-gradient(90deg, rgba(255,255,255,0.45) 0%, rgba(255,255,255,0.12) 50%, rgba(255,255,255,0.0) 60%);
+            transform: rotate(-20deg);
+            transition: transform 650ms cubic-bezier(.2,.9,.3,1);
+            pointer-events: none;
+            mix-blend-mode: overlay;
+        }
+        .glossy:hover::after {
+            transform: translateX(8px) rotate(-20deg);
+        }
+
+        /* nicer, compact scrollbar for summary */
+        .summary-container::-webkit-scrollbar {
+            width: 8px;
+        }
+        .summary-container::-webkit-scrollbar-thumb {
+            background: rgba(0,0,0,0.12);
+            border-radius: 8px;
+        }
+        .summary-container::-webkit-scrollbar-track {
+            background: rgba(0,0,0,0.02);
+            border-radius: 8px;
         }
         
         .loading {
@@ -87,18 +161,45 @@
 </head>
 <body>
     <div class="header">
-        <h2>📄 Paper Summarizer</h2>
+        <h2>🤖 Paper Summarizer AI</h2>
     </div>
     
-    <div id="status" class="status info">
-        Click "Detect PDF" to check if this page contains a research paper.
+    <!-- Settings Section -->
+    <div id="settingsSection" style="display: none;">
+        <h4>⚙️ Settings</h4>
+        <div style="margin-bottom: 10px;">
+            <label style="display: block; margin-bottom: 5px; font-weight: bold;">Google Gemini API Key:</label>
+            <input type="password" id="apiKeyInput" placeholder="Enter your Gemini API key" 
+                   style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 3px; box-sizing: border-box;">
+            <div style="font-size: 11px; color: #666; margin-top: 5px;">
+                Get your free API key at <a href="https://aistudio.google.com/app/apikey" target="_blank">Google AI Studio</a>
+            </div>
+        </div>
+        <button id="saveApiKey" style="background-color: #28a745;">Save API Key</button>
+        <button id="closeSettings" style="background-color: #6c757d; margin-top: 5px;">Close</button>
     </div>
     
-    <button id="detectBtn">Detect PDF</button>
-    <button id="summarizeBtn" disabled>Summarize Paper</button>
+    <!-- Main Interface -->
+    <div id="mainInterface">
+        <div id="status" class="status info">
+            Click "Detect PDF" to check if this page contains a research paper.
+        </div>
+        
+        <button id="detectBtn" class="glossy">Detect PDF</button>
+        <button id="summarizeBtn" class="glossy" disabled>🤖 AI Summarize Paper</button>
+    <button id="openRawPdfBtn" class="glossy" style="display:none; background-color:#17a2b8;">Open raw PDF in new tab</button>
+    <button id="diveBtn" class="glossy" style="display:none; background-color:#6f42c1; margin-top:6px;">Dive deeper (more pages)</button>
+        
+        <div style="text-align: center; margin-top: 10px;">
+            <button id="settingsBtn" style="background: none; border: none; color: #666; font-size: 12px; cursor: pointer; text-decoration: underline;">
+                ⚙️ Settings
+            </button>
+        </div>
+    </div>
     
     <div id="summaryContainer" class="summary-container" style="display: none;">
         <div id="summaryText"></div>
+        <div id="pagesStatus" style="font-size:12px;color:#666;margin-top:8px;display:none;"></div>
     </div>
     
     <script src="popup.js"></script>
