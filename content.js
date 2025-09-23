@@ -1,5 +1,3 @@
-
-// Listen for messages from popup
 // Fetch PDF and extract text using PDF.js
 async function fetchAndExtractPDF(url, options = {}) {
     try {
